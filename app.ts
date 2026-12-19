@@ -9,6 +9,7 @@ interface DocumentNote {
 interface WorkspaceState {
   notes: DocumentNote[];
   activeNoteId: string | null;
+  searchQuery: string;
 }
 
 interface WorkspaceElements {
@@ -16,6 +17,9 @@ interface WorkspaceElements {
   noteTitleInput: HTMLInputElement;
   noteContentInput: HTMLTextAreaElement;
   notesList: HTMLUListElement;
+  emptyState: HTMLElement;
+  searchInput: HTMLInputElement;
+  clearSearchBtn: HTMLButtonElement;
   docCount: HTMLElement;
   newNoteBtn: HTMLButtonElement;
   resetBtn: HTMLButtonElement;
@@ -98,12 +102,25 @@ function countWords(text: string): number {
   return trimmed.split(/\s+/).length;
 }
 
+function matchesSearch(note: DocumentNote, normalizedQuery: string): boolean {
+  if (normalizedQuery.length === 0) {
+    return true;
+  }
+  return (
+    note.title.toLowerCase().includes(normalizedQuery) ||
+    note.content.toLowerCase().includes(normalizedQuery)
+  );
+}
+
 function initDocuMindWorkspace(): void {
   const elements: WorkspaceElements = {
     noteForm: getRequiredElement<HTMLFormElement>("note-form"),
     noteTitleInput: getRequiredElement<HTMLInputElement>("note-title"),
     noteContentInput: getRequiredElement<HTMLTextAreaElement>("note-content"),
     notesList: getRequiredElement<HTMLUListElement>("notes-list"),
+    emptyState: getRequiredElement<HTMLElement>("empty-state"),
+    searchInput: getRequiredElement<HTMLInputElement>("search-input"),
+    clearSearchBtn: getRequiredElement<HTMLButtonElement>("clear-search-btn"),
     docCount: getRequiredElement<HTMLElement>("doc-count"),
     newNoteBtn: getRequiredElement<HTMLButtonElement>("new-note-btn"),
     resetBtn: getRequiredElement<HTMLButtonElement>("reset-btn"),
@@ -116,7 +133,8 @@ function initDocuMindWorkspace(): void {
 
   const state: WorkspaceState = {
     notes: loadNotes(),
-    activeNoteId: null
+    activeNoteId: null,
+    searchQuery: ""
   };
 
   let statusTimerId: number | null = null;
@@ -160,13 +178,17 @@ function initDocuMindWorkspace(): void {
     }
   }
 
-  function startNewNote(): void {
+  function resetEditorFields(): void {
     state.activeNoteId = null;
     elements.noteTitleInput.value = "";
     elements.noteContentInput.value = "";
     setFormFeedback(null);
     updateEditorHeader();
     updateEditorStats();
+  }
+
+  function startNewNote(): void {
+    resetEditorFields();
     renderNotesList();
     elements.noteTitleInput.focus();
   }
@@ -183,6 +205,37 @@ function initDocuMindWorkspace(): void {
     updateEditorHeader();
     updateEditorStats();
     renderNotesList();
+  }
+
+  function deleteNote(noteId: string): void {
+    const nextNotes = state.notes.filter((note) => note.id !== noteId);
+    if (nextNotes.length === state.notes.length) {
+      return;
+    }
+    state.notes = nextNotes;
+    persistNotes(state.notes);
+
+    if (state.activeNoteId === noteId) {
+      resetEditorFields();
+    }
+    renderNotesList();
+    showSaveStatus("Document deleted");
+  }
+
+  function createDeleteButton(note: DocumentNote): HTMLButtonElement {
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "note-delete-btn";
+    deleteBtn.setAttribute("aria-label", `Delete ${note.title}`);
+    deleteBtn.title = "Delete document";
+    deleteBtn.textContent = "×";
+
+    deleteBtn.addEventListener("click", (event: MouseEvent) => {
+      event.stopPropagation();
+      deleteNote(note.id);
+    });
+
+    return deleteBtn;
   }
 
   function createNoteElement(note: DocumentNote): HTMLLIElement {
@@ -210,7 +263,7 @@ function initDocuMindWorkspace(): void {
     dateEl.textContent = note.createdLabel;
 
     body.append(titleEl, previewEl, dateEl);
-    listItem.append(body);
+    listItem.append(body, createDeleteButton(note));
 
     listItem.addEventListener("click", () => {
       selectNote(note.id);
@@ -227,11 +280,25 @@ function initDocuMindWorkspace(): void {
   }
 
   function renderNotesList(): void {
-    elements.notesList.replaceChildren();
-    elements.docCount.textContent = String(state.notes.length);
+    const normalizedQuery = state.searchQuery.trim().toLowerCase();
+    const filteredNotes = state.notes.filter((note) => matchesSearch(note, normalizedQuery));
 
+    elements.clearSearchBtn.hidden = state.searchQuery.length === 0;
+    elements.docCount.textContent =
+      normalizedQuery.length > 0
+        ? `${filteredNotes.length}/${state.notes.length}`
+        : String(state.notes.length);
+
+    elements.notesList.replaceChildren();
+
+    if (filteredNotes.length === 0) {
+      elements.emptyState.hidden = false;
+      return;
+    }
+
+    elements.emptyState.hidden = true;
     const fragment = document.createDocumentFragment();
-    for (const note of state.notes) {
+    for (const note of filteredNotes) {
       fragment.appendChild(createNoteElement(note));
     }
     elements.notesList.appendChild(fragment);
@@ -278,6 +345,13 @@ function initDocuMindWorkspace(): void {
 
     state.notes.unshift(newNote);
     state.activeNoteId = newNote.id;
+
+    const normalizedQuery = state.searchQuery.trim().toLowerCase();
+    if (normalizedQuery.length > 0 && !matchesSearch(newNote, normalizedQuery)) {
+      state.searchQuery = "";
+      elements.searchInput.value = "";
+    }
+
     persistNotes(state.notes);
     updateEditorHeader();
     renderNotesList();
@@ -287,6 +361,18 @@ function initDocuMindWorkspace(): void {
   elements.noteForm.addEventListener("submit", handleSaveSubmit);
   elements.newNoteBtn.addEventListener("click", startNewNote);
   elements.resetBtn.addEventListener("click", startNewNote);
+
+  elements.searchInput.addEventListener("input", () => {
+    state.searchQuery = elements.searchInput.value;
+    renderNotesList();
+  });
+
+  elements.clearSearchBtn.addEventListener("click", () => {
+    state.searchQuery = "";
+    elements.searchInput.value = "";
+    renderNotesList();
+    elements.searchInput.focus();
+  });
 
   elements.noteTitleInput.addEventListener("input", () => {
     setFormFeedback(null);

@@ -63,12 +63,22 @@ function countWords(text) {
     }
     return trimmed.split(/\s+/).length;
 }
+function matchesSearch(note, normalizedQuery) {
+    if (normalizedQuery.length === 0) {
+        return true;
+    }
+    return (note.title.toLowerCase().includes(normalizedQuery) ||
+        note.content.toLowerCase().includes(normalizedQuery));
+}
 function initDocuMindWorkspace() {
     const elements = {
         noteForm: getRequiredElement("note-form"),
         noteTitleInput: getRequiredElement("note-title"),
         noteContentInput: getRequiredElement("note-content"),
         notesList: getRequiredElement("notes-list"),
+        emptyState: getRequiredElement("empty-state"),
+        searchInput: getRequiredElement("search-input"),
+        clearSearchBtn: getRequiredElement("clear-search-btn"),
         docCount: getRequiredElement("doc-count"),
         newNoteBtn: getRequiredElement("new-note-btn"),
         resetBtn: getRequiredElement("reset-btn"),
@@ -80,7 +90,8 @@ function initDocuMindWorkspace() {
     };
     const state = {
         notes: loadNotes(),
-        activeNoteId: null
+        activeNoteId: null,
+        searchQuery: ""
     };
     let statusTimerId = null;
     function showSaveStatus(message) {
@@ -119,13 +130,16 @@ function initDocuMindWorkspace() {
             elements.editorMeta.textContent = "Draft not saved yet";
         }
     }
-    function startNewNote() {
+    function resetEditorFields() {
         state.activeNoteId = null;
         elements.noteTitleInput.value = "";
         elements.noteContentInput.value = "";
         setFormFeedback(null);
         updateEditorHeader();
         updateEditorStats();
+    }
+    function startNewNote() {
+        resetEditorFields();
         renderNotesList();
         elements.noteTitleInput.focus();
     }
@@ -141,6 +155,32 @@ function initDocuMindWorkspace() {
         updateEditorHeader();
         updateEditorStats();
         renderNotesList();
+    }
+    function deleteNote(noteId) {
+        const nextNotes = state.notes.filter((note) => note.id !== noteId);
+        if (nextNotes.length === state.notes.length) {
+            return;
+        }
+        state.notes = nextNotes;
+        persistNotes(state.notes);
+        if (state.activeNoteId === noteId) {
+            resetEditorFields();
+        }
+        renderNotesList();
+        showSaveStatus("Document deleted");
+    }
+    function createDeleteButton(note) {
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "note-delete-btn";
+        deleteBtn.setAttribute("aria-label", `Delete ${note.title}`);
+        deleteBtn.title = "Delete document";
+        deleteBtn.textContent = "×";
+        deleteBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            deleteNote(note.id);
+        });
+        return deleteBtn;
     }
     function createNoteElement(note) {
         const listItem = document.createElement("li");
@@ -162,7 +202,7 @@ function initDocuMindWorkspace() {
         dateEl.className = "note-item-date";
         dateEl.textContent = note.createdLabel;
         body.append(titleEl, previewEl, dateEl);
-        listItem.append(body);
+        listItem.append(body, createDeleteButton(note));
         listItem.addEventListener("click", () => {
             selectNote(note.id);
         });
@@ -175,10 +215,21 @@ function initDocuMindWorkspace() {
         return listItem;
     }
     function renderNotesList() {
+        const normalizedQuery = state.searchQuery.trim().toLowerCase();
+        const filteredNotes = state.notes.filter((note) => matchesSearch(note, normalizedQuery));
+        elements.clearSearchBtn.hidden = state.searchQuery.length === 0;
+        elements.docCount.textContent =
+            normalizedQuery.length > 0
+                ? `${filteredNotes.length}/${state.notes.length}`
+                : String(state.notes.length);
         elements.notesList.replaceChildren();
-        elements.docCount.textContent = String(state.notes.length);
+        if (filteredNotes.length === 0) {
+            elements.emptyState.hidden = false;
+            return;
+        }
+        elements.emptyState.hidden = true;
         const fragment = document.createDocumentFragment();
-        for (const note of state.notes) {
+        for (const note of filteredNotes) {
             fragment.appendChild(createNoteElement(note));
         }
         elements.notesList.appendChild(fragment);
@@ -217,6 +268,11 @@ function initDocuMindWorkspace() {
         };
         state.notes.unshift(newNote);
         state.activeNoteId = newNote.id;
+        const normalizedQuery = state.searchQuery.trim().toLowerCase();
+        if (normalizedQuery.length > 0 && !matchesSearch(newNote, normalizedQuery)) {
+            state.searchQuery = "";
+            elements.searchInput.value = "";
+        }
         persistNotes(state.notes);
         updateEditorHeader();
         renderNotesList();
@@ -225,6 +281,16 @@ function initDocuMindWorkspace() {
     elements.noteForm.addEventListener("submit", handleSaveSubmit);
     elements.newNoteBtn.addEventListener("click", startNewNote);
     elements.resetBtn.addEventListener("click", startNewNote);
+    elements.searchInput.addEventListener("input", () => {
+        state.searchQuery = elements.searchInput.value;
+        renderNotesList();
+    });
+    elements.clearSearchBtn.addEventListener("click", () => {
+        state.searchQuery = "";
+        elements.searchInput.value = "";
+        renderNotesList();
+        elements.searchInput.focus();
+    });
     elements.noteTitleInput.addEventListener("input", () => {
         setFormFeedback(null);
     });
