@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocuMind AI Workspace — Core Module 1</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 10h14M9 16h10M9 22h12' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Saved documents sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="16" y2="13"></line>
+              <line x1="8" y1="17" x2="13" y2="17"></line>
+            </svg>
+          </span>
+          <div class="brand-text">
+            <h1 class="brand-title">DocuMind AI</h1>
+            <p class="brand-subtitle">Workspace</p>
+          </div>
+        </div>
+        <button type="button" id="new-note-btn" class="btn-new" title="Create a new document">
+          + New
+        </button>
+      </div>
+
+      <div class="search-section">
+        <label for="search-input" class="sr-only">Search documents</label>
+        <div class="search-input-wrap">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search notes..."
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="clear-search-btn"
+            class="clear-search-btn"
+            aria-label="Clear search"
+            hidden
+          >
+            &times;
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-list-header">
+        <span class="list-label">Documents</span>
+        <span id="doc-count" class="doc-count">0</span>
+      </div>
+
+      <nav class="notes-nav" aria-label="Document list">
+        <ul id="notes-list" class="notes-list"></ul>
+        <div id="empty-state" class="empty-state" role="status" aria-live="polite" hidden>
+          <p class="empty-state-message">No documents found. Create your first note.</p>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="editor-area">
+      <header class="editor-header">
+        <div class="editor-header-left">
+          <span id="editor-mode-badge" class="mode-badge">New Document</span>
+          <span id="editor-meta" class="editor-meta">Draft not saved yet</span>
+        </div>
+        <span id="save-status" class="save-status" role="status" aria-live="polite"></span>
+      </header>
+
+      <form id="note-form" class="note-form" novalidate>
+        <div class="field-group">
+          <label for="note-title" class="field-label">Title</label>
+          <input
+            type="text"
+            id="note-title"
+            name="title"
+            class="note-title-input"
+            placeholder="Enter document title..."
+            maxlength="140"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field-group field-group-grow">
+          <label for="note-content" class="field-label">Content</label>
+          <textarea
+            id="note-content"
+            name="content"
+            class="note-content-input"
+            placeholder="Write your document content here..."
+          ></textarea>
+        </div>
+
+        <p id="form-feedback" class="form-feedback" role="alert" hidden></p>
+
+        <footer class="editor-footer">
+          <span id="editor-stats" class="editor-stats">0 words · 0 chars</span>
+          <div class="editor-actions">
+            <button type="button" id="reset-btn" class="btn-secondary">Clear</button>
+            <button type="submit" id="save-btn" class="btn-primary">Save Document</button>
+          </div>
+        </footer>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

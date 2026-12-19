@@ -1,0 +1,13 @@
+{
+  "name": "documind-ai-workspace",
+  "version": "1.0.0",
+  "description": "DocuMind AI Workspace (Core Module 1) - Type-Safe Document Workspace MVP",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
