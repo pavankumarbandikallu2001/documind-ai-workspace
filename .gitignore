@@ -40,6 +40,9 @@ yarn-error.log*
 # prisma generated client
 /src/generated/
 
+# next.js auto-generated agent guide
+AGENTS.md
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
