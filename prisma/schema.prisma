@@ -5,6 +5,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  schemas  = ["documind"]
 }
 
 model Document {
@@ -15,4 +16,5 @@ model Document {
   updatedAt DateTime @updatedAt
 
   @@map("documents")
+  @@schema("documind")
 }
